@@ -563,7 +563,7 @@ footer{
   .hero-photo{
     align-items:flex-end;
     padding:72px 16px 54px;
-    background-position:68% center;
+    background-position:82% center;
   }
   .hero-shade{
     background:linear-gradient(90deg,rgba(10,10,10,.78) 0%,rgba(10,10,10,.42) 70%,rgba(10,10,10,.18) 100%),linear-gradient(0deg,rgba(10,10,10,.58),transparent 50%);
@@ -715,6 +715,7 @@ footer{
   }
   .hero-photo{
     padding-inline:12px;
+    background-position:86% center;
   }
   .section,
   .contact{
