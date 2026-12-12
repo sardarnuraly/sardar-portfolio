@@ -10,7 +10,7 @@ function applyTheme(theme) {
   themeColor?.setAttribute("content", theme === "dark" ? "#141414" : "#ffffff");
   themeToggle.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
   themeToggle.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
-  themeToggle.textContent = theme === "dark" ? "☀" : "◐";
+  themeToggle.querySelector("img").src = theme === "dark" ? "images/sun.png" : "images/moon.png";
 }
 
 applyTheme(initialTheme);
@@ -103,6 +103,7 @@ languageToggle.addEventListener("click", () => {
 const audio = new Audio();
 audio.preload = "metadata";
 let activeIndex = null;
+let playbackRequest = 0;
 
 const playButton = document.getElementById("shared-play");
 const playerTitle = document.getElementById("shared-player-title");
@@ -127,21 +128,35 @@ function syncTrackButtons() {
 async function selectAndPlay(index) {
   if (activeIndex === index) {
     if (audio.paused) {
-      try { await audio.play(); } catch { return; }
+      const request = ++playbackRequest;
+      try {
+        await audio.play();
+      } catch (error) {
+        if (request !== playbackRequest) return;
+        if (error.name === "NotAllowedError") return;
+      }
     } else {
       audio.pause();
     }
   } else {
+    const request = ++playbackRequest;
     activeIndex = index;
     const work = works[index];
+    audio.pause();
     audio.src = encodeURI(work.audio);
+    audio.load();
     playerTitle.textContent = getWorkTitle(work, document.documentElement.lang).toUpperCase();
     current.textContent = "0:00";
     duration.textContent = "0:00";
     fill.style.width = "0%";
-    try { await audio.play(); } catch { alert(`Audio file not found: ${work.audio}. Check the filename in works.js and the audio folder.`); }
+    try {
+      await audio.play();
+    } catch (error) {
+      if (request !== playbackRequest) return;
+      if (error.name === "AbortError" || error.name === "NotAllowedError") return;
+    }
   }
-  playButton.textContent = audio.paused ? "▶" : "Ⅱ";
+  playButton.classList.toggle("is-playing", !audio.paused);
   syncTrackButtons();
   playButton.setAttribute("aria-label", audio.paused ? "Play selected composition" : "Pause selected composition");
 }
@@ -160,15 +175,25 @@ audio.addEventListener("timeupdate", () => {
   fill.style.width = `${audio.duration ? audio.currentTime / audio.duration * 100 : 0}%`;
 });
 audio.addEventListener("play", () => {
-  playButton.textContent = "Ⅱ";
+  playButton.classList.add("is-playing");
   syncTrackButtons();
 });
 audio.addEventListener("pause", () => {
-  playButton.textContent = "▶";
+  playButton.classList.remove("is-playing");
   syncTrackButtons();
 });
+let audioErrorTimer = null;
+audio.addEventListener("error", () => {
+  clearTimeout(audioErrorTimer);
+  audioErrorTimer = setTimeout(() => {
+    if (activeIndex === null || audio.error?.code !== MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) return;
+    const work = works[activeIndex];
+    if (!work || !audio.currentSrc.endsWith(encodeURI(work.audio))) return;
+    alert(`Audio file not found: ${work.audio}. Check the filename in works.js and the audio folder.`);
+  }, 300);
+});
 audio.addEventListener("ended", () => {
-  playButton.textContent = "▶";
+  playButton.classList.remove("is-playing");
   fill.style.width = "0%";
   syncTrackButtons();
 });
@@ -182,7 +207,6 @@ progress.addEventListener("click", (event) => {
 volume.addEventListener("input", () => {
   audio.volume = Number(volume.value) / 100;
   const isMuted = volume.value === "0";
-  volumeIcon.textContent = isMuted ? "×" : "◖))";
   volumeIcon.classList.toggle("is-muted", isMuted);
 });
 
