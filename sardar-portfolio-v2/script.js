@@ -108,7 +108,10 @@ let playbackRequest = 0;
 const playButton = document.getElementById("shared-play");
 const playerTitle = document.getElementById("shared-player-title");
 const progress = document.getElementById("shared-progress");
-const fill = progress.querySelector("span");
+const waveformCanvas = progress.querySelector("canvas");
+const waveformContext = waveformCanvas.getContext("2d");
+let waveformPeaks = [];
+let waveformProgress = 0;
 const current = document.getElementById("shared-current");
 const duration = document.getElementById("shared-duration");
 const volume = document.getElementById("shared-volume");
@@ -123,6 +126,35 @@ function syncTrackButtons() {
     button.classList.toggle("active", index === activeIndex && !audio.paused);
     button.setAttribute("aria-pressed", index === activeIndex && !audio.paused ? "true" : "false");
   });
+}
+
+function drawWaveform(progressPercent = waveformProgress) {
+  const rect = progress.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  waveformCanvas.width = Math.round(rect.width * dpr);
+  waveformCanvas.height = Math.round(rect.height * dpr);
+  waveformContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+  waveformContext.clearRect(0, 0, rect.width, rect.height);
+
+  const styles = getComputedStyle(document.documentElement);
+  const activeColor = styles.getPropertyValue("--accent").trim() || "#c36a78";
+  const inactiveColor = styles.getPropertyValue("--muted").trim() || "#aaa";
+  const barCount = 256;
+  const gap = rect.width < 500 ? 0.5 : 0.75;
+  const barWidth = (rect.width - gap * (barCount - 1)) / barCount;
+  const center = rect.height / 2;
+
+  for (let index = 0; index < barCount; index++) {
+    const peak = waveformPeaks[index] || 0.12;
+    const barHeight = Math.max(2, peak * (rect.height - 4));
+    const x = index * (barWidth + gap);
+    waveformContext.fillStyle = (index / barCount) * 100 <= progressPercent ? activeColor : inactiveColor;
+    waveformContext.globalAlpha = waveformPeaks[index] ? 0.9 : 0.35;
+    waveformContext.fillRect(x, center - barHeight / 2, barWidth, barHeight);
+  }
+  waveformContext.globalAlpha = 1;
 }
 
 async function selectAndPlay(index) {
@@ -145,10 +177,12 @@ async function selectAndPlay(index) {
     audio.pause();
     audio.src = encodeURI(work.audio);
     audio.load();
+    waveformPeaks = waveformData[work.audio] || [];
+    waveformProgress = 0;
+    drawWaveform();
     playerTitle.textContent = getWorkTitle(work, document.documentElement.lang).toUpperCase();
     current.textContent = "0:00";
     duration.textContent = "0:00";
-    fill.style.width = "0%";
     try {
       await audio.play();
     } catch (error) {
@@ -172,7 +206,9 @@ playButton.addEventListener("click", () => {
 audio.addEventListener("loadedmetadata", () => duration.textContent = formatTime(audio.duration));
 audio.addEventListener("timeupdate", () => {
   current.textContent = formatTime(audio.currentTime);
-  fill.style.width = `${audio.duration ? audio.currentTime / audio.duration * 100 : 0}%`;
+  waveformProgress = audio.duration ? audio.currentTime / audio.duration * 100 : 0;
+  drawWaveform(waveformProgress);
+  progress.setAttribute("aria-valuenow", String(Math.round(waveformProgress)));
 });
 audio.addEventListener("play", () => {
   playButton.classList.add("is-playing");
@@ -194,14 +230,55 @@ audio.addEventListener("error", () => {
 });
 audio.addEventListener("ended", () => {
   playButton.classList.remove("is-playing");
-  fill.style.width = "0%";
+  waveformProgress = 0;
+  drawWaveform();
   syncTrackButtons();
 });
 
-progress.addEventListener("click", (event) => {
-  if (!Number.isFinite(audio.duration)) return;
+let isProgressDragging = false;
+
+function seekFromPointer(event) {
+  if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
   const rect = progress.getBoundingClientRect();
-  audio.currentTime = ((event.clientX - rect.left) / rect.width) * audio.duration;
+  const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+  audio.currentTime = ratio * audio.duration;
+  waveformProgress = ratio * 100;
+  drawWaveform(waveformProgress);
+  current.textContent = formatTime(audio.currentTime);
+  progress.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+}
+
+progress.addEventListener("pointerdown", (event) => {
+  if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+  isProgressDragging = true;
+  progress.setPointerCapture(event.pointerId);
+  seekFromPointer(event);
+});
+
+progress.addEventListener("pointermove", (event) => {
+  if (isProgressDragging) seekFromPointer(event);
+});
+
+progress.addEventListener("pointerup", (event) => {
+  if (!isProgressDragging) return;
+  seekFromPointer(event);
+  isProgressDragging = false;
+  if (progress.hasPointerCapture(event.pointerId)) {
+    progress.releasePointerCapture(event.pointerId);
+  }
+});
+
+progress.addEventListener("pointercancel", () => {
+  isProgressDragging = false;
+});
+
+progress.addEventListener("keydown", (event) => {
+  if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  const step = event.shiftKey ? 10 : 5;
+  const direction = event.key === "ArrowRight" ? 1 : -1;
+  audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + direction * step));
 });
 
 volume.addEventListener("input", () => {
@@ -250,6 +327,7 @@ progress.addEventListener("mouseenter", expandProgress);
 progress.addEventListener("mouseleave", () => collapseProgress());
 progress.addEventListener("focusin", expandProgress);
 progress.addEventListener("focusout", () => collapseProgress());
+new ResizeObserver(() => drawWaveform()).observe(progress);
 
 const testimonialTrack = document.getElementById("testimonials-track");
 const testimonialDots = document.getElementById("testimonial-dots");

@@ -15,14 +15,33 @@ em,i{font-style:normal!important}.hero-intro{max-width:340px;color:#d0cbc1;font-
 .shared-player .player-title{font-size:7px;margin-bottom:5px}
 .shared-player #shared-player-title{font-size:13px;letter-spacing:.12em}
 .shared-player .time{font-size:11px}
-.shared-player .progress{height:3px}
+.shared-player .progress{height:48px}
 .shared-player .player-track{flex:1;min-width:0}
 .shared-player .player-track{margin-right:-18px}
 .shared-player .play-button{transform:translateX(-11px)}
-.shared-player .progress{height:3px;transition:height .18s ease,background-color .18s ease}
-.shared-player .progress:hover,.shared-player .progress:focus-visible,.shared-player .progress.is-expanded{height:8px}
-.shared-player .volume-control{position:relative;display:flex;align-items:center;gap:6px;padding-bottom:0}
-.shared-player .volume-control{align-self:center;padding-bottom:0;transform:translate(18px,-6px)}
+.shared-player .progress{height:48px}
+.shared-player .progress{
+  cursor:pointer;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.shared-player .progress canvas{display:block;width:100%;height:100%}
+.shared-player .progress{
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  outline:0;
+}
+.shared-player .volume-control{
+  position:relative;
+  display:flex;
+  align-items:center;
+  align-self:center;
+  gap:6px;
+  padding:0;
+  transform:translate(18px, 2px);
+}
 .shared-player .volume-icon{display:flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;margin:0;padding:0;font-family:Arial,sans-serif;font-size:18px;line-height:1;letter-spacing:-2px;cursor:pointer;transform:translateY(-2px)}
 .shared-player .volume-icon.is-muted{transform:translateY(-1px)}
 .shared-player .volume-control::after{content:none}
@@ -170,7 +189,7 @@ em,i{font-style:normal!important}.hero-intro{max-width:340px;color:#d0cbc1;font-
   .work-video-info h3{font-size:16px}
 }
 
-.shared-player .volume-control{align-self:flex-end}
+.shared-player .volume-control{align-self:center}
 .shared-player .volume-icon{margin:0}
 .shared-player .volume{left:44px!important;width:24px!important;height:110px!important}
 
@@ -440,7 +459,11 @@ nav{align-items:center}
   box-shadow:none!important;
   outline:0!important;
 }
-:root[data-theme="dark"] .progress{background:#515151}
+:root[data-theme="dark"] .progress{
+  background:transparent;
+  border:0;
+  box-shadow:none;
+}
 :root[data-theme="dark"]{--accent:#c36a78}
 :root[data-theme="dark"] .section h1 em,:root[data-theme="dark"] .section h2 em,
 :root[data-theme="dark"] .work-number{color:#c36a78!important}

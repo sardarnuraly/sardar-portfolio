@@ -53,7 +53,7 @@
           <button id="shared-play" class="play-button" aria-label="Play selected composition"><span aria-hidden="true"></span></button>
           <div class="player-track">
             <div id="shared-player-title" class="player-title" data-i18n="playerTitle">SELECT A COMPOSITION</div>
-            <div id="shared-progress" class="progress" role="slider" aria-label="Playback position" tabindex="0"><span></span></div>
+            <div id="shared-progress" class="progress" role="slider" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><canvas aria-hidden="true"></canvas></div>
             <div class="time"><span id="shared-current" class="current">0:00</span><span id="shared-duration" class="duration">0:00</span></div>
           </div>
           <div class="volume-control">
@@ -120,6 +120,7 @@
     <a class="back-to-top" href="#top" aria-label="Back to top" title="Back to top"><span aria-hidden="true"></span></a>
   </footer>
   <script src="works.js"></script>
+  <script src="waveform-data.js"></script>
   <script src="testimonials.js"></script>
   <script src="localization.js"></script>
   <script src="script.js"></script>
